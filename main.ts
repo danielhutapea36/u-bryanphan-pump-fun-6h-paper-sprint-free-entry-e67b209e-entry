@@ -5,15 +5,17 @@
 // and never buys a pullback: it buys a coin only after the coin has *proved*
 // its early strength and *held* it.
 //
-// Entry (one buy per coin, decided once, 0.03 SOL):
+// Entry (one filled buy per coin, 0.03 SOL):
 //   - A coin is watched from its CreateEvent (or first trade); its first-seen
 //     price is the virtual-reserve ratio at that moment.
 //   - It is ARMED when its price first reaches >= +25% over first-seen with
 //     at least 5 trades.
 //   - It is BOUGHT on a later batch, only while it still holds >= +20% over
 //     first-seen (no deep fade since arming) and at most +100% (never chase a
-//     parabolic runaway). Max 5 open positions; every buy respects the 1%
-//     of real reserve size cap and available cash.
+//     parabolic runaway). A buy the market rejects, or whose transaction
+//     fails, never opened a position, so the coin is released and may be
+//     tried again on a later batch. Max 5 open positions; every buy respects
+//     the 1% of real reserve size cap and available cash.
 //
 // Exit (whole position, whichever comes first):
 //   - take-profit +25% over the entry fill price,
@@ -137,16 +139,22 @@ await runBot({
 
     // --- fold this batch's fills into our tracking -------------------------
     for (const f of batch.fills) {
-      if (f.status !== 'filled') continue;
-      if (f.side === 'buy') {
-        const tokens = BigInt(f.token_amount);
-        const quote = BigInt(f.quote_lamports);
-        if (tokens > 0n && quote > 0n) {
-          const entry: Price = { q: quote, t: tokens };
-          held.set(f.mint, { entry, entrySlot: f.slot, peak: entry });
+      if (f.status === 'filled') {
+        if (f.side === 'buy') {
+          const tokens = BigInt(f.token_amount);
+          const quote = BigInt(f.quote_lamports);
+          if (tokens > 0n && quote > 0n) {
+            const entry: Price = { q: quote, t: tokens };
+            held.set(f.mint, { entry, entrySlot: f.slot, peak: entry });
+          }
+        } else {
+          held.delete(f.mint);
         }
-      } else {
-        held.delete(f.mint);
+      } else if (f.side === 'buy') {
+        // A buy that never filled (rejected by the market, or its tx failed)
+        // never opened a position: release the coin so a later batch may try
+        // again. One *filled* buy per coin still holds.
+        decided.delete(f.mint);
       }
     }
     // Drop tracking for positions the harness closed (complete / flatten /

@@ -67,10 +67,14 @@ variants were graded on the kit's dev window with `grade-local`
 SL −12%, age 7200) lost −0.499 SOL with a 32.8% win rate, 5.6% max
 drawdown, and 259 round trips; the tighter set (+20% trigger, TP +20%,
 SL −10%, age 5400) lost −0.502 SOL; the looser set (+30% trigger, TP +35%,
-SL −15%, age 10800) lost −0.510 SOL. All variants are negative on dev and
-within noise of each other, so the best on net PnL (the base set) is
-entered as-is with no further fitting — the final window is a different
-6-hour sample. No other entrant's code or competition comments were used.
+SL −15%, age 10800) lost −0.510 SOL. The base set was adopted, then
+revised once: a buy the market rejects, or whose transaction fails, now
+releases the coin for a later retry instead of burning its one chance —
+re-grading after that revision gives −0.526 SOL, 32.2% win rate, 5.8% max
+drawdown, 264 round trips. All variants are negative on dev and within
+noise of each other, so the best on net PnL is entered as-is with no
+further fitting — the final window is a different 6-hour sample. No other
+entrant's code or competition comments were used.
 
 ## Local test
 
@@ -78,9 +82,9 @@ A stdin/stdout smoke run (hello → batches → done) covering the buy
 trigger, a flat no-buy coin, take-profit, stop-loss, trailing exit, age
 exit, deep-fade no-buy, runaway no-buy, and one-buy-per-mint — all 30
 checks pass, and five identical runs produce byte-identical replies.
-`grade-local --driver process` on the dev dataset: net PnL −0.499 SOL,
-518 fills over 259 coins, guardrails met. Details are recorded in the
-submission note.
+`grade-local --driver process` on the dev dataset after the revision:
+net PnL −0.526 SOL, 528 fills over 264 coins, guardrails met. Details
+are recorded in the submission note.
 
 ---
 
